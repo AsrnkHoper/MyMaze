@@ -1,0 +1,7 @@
+# 测试产物
+.test-result.json
+__pycache__/
+*.pyc
+# 编辑器/系统
+.DS_Store
+.vscode/
