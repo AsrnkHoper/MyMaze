@@ -3,7 +3,8 @@
 > 一个**纯网页**的互动叙事（"剧情杀"）：没有服务器、没有账号、没有靶场、没有 flag。
 > 你要做的只有两件事——读，和在路口做出无法反悔的选择。
 
-**怎么玩**：打开 `index.html` 即可（三种方式见下）。约 30–45 分钟一条路；故事有 4 档结局、14 条命运线，你一条一次只能走一条。
+**线上地址**：**https://maze.hoper.eu.org**
+**怎么玩**：直接开线上地址；或本地双击 `index.html`（三种方式见下）。约 30–45 分钟一条路；故事有 4 档结局、14 条命运线，一条一次只能走一条。
 
 ---
 
@@ -109,3 +110,36 @@ python3 tools/extract_from_range.py   # 重新蒸馏出 story.js
 | 给 Agent 的 AI_RULES（"不得替玩家选择""无漏洞可扫"） | 改为面向真人的开场提示：请认真游玩 |
 
 详细清单与重新蒸馏方式见 `docs/蒸馏说明.md`。
+
+---
+
+## 八、部署（maze.hoper.eu.org）
+
+**四段链路**：`eu.org`（顶级域）→ `Cloudflare`（DNS/CDN + 证书边缘）→ `Vercel`（静态托管 + 签发证书）→ `GitHub`（源码，push 即部署）
+
+| 环节 | 配置 |
+|---|---|
+| 源码 | https://github.com/AsrnkHoper/MyMaze（public，`main`） |
+| Vercel 项目 | `mymaze` · `prj_HZjMf8YYgD0btb7urwpaHyYp1Wsf`（Hobby，无框架，根目录直接静态托管） |
+| Git 集成 | GitHub App 已连，`main` 分支 = production 分支；**push 到 main 自动部署**，无需 CLI |
+| 自定义域名 | `maze.hoper.eu.org`（Vercel 侧 `verified: true`） |
+| DNS | Cloudflare zone `hoper.eu.org`：`*.hoper.eu.org` 通配 A → Vercel anycast IP（`216.198.79.1` / `64.29.17.1`），橙云 proxied，走 CF CDN |
+| 证书 | Vercel 自动签发（Let's Encrypt；zone 的 CAA 已放行 `letsencrypt.org`） |
+
+### 日常更新
+
+```bash
+cd ~/Hoper/MyMaze
+python3 tools/extract_from_range.py   # 如果动了剧情母本
+python3 tools/check_story.py
+git add -A && git commit -m "..." && git push      # 推完等 1 分钟上线
+MAZE_URL=https://maze.hoper.eu.org/index.html python3 tools/e2e_test.py   # 线上验收
+```
+
+### 换域名 / 重建项目时的坑
+
+1. **本机直连 `api.vercel.com` 超时、`*.vercel.app` 也不可达**（本机是 SNI 白名单防火墙）。调 Vercel API 必须走自建 CF 代理：
+   `curl -H "X-Auth: <AUTH>" "https://proxy.hoper.eu.org/?url=<urlencode(目标)>"`，POST 带 body 也能转发。
+2. **新建项目后不会自动部署**：调 `POST /v13/deployments` 时必须带 `?skipAutoDetectionConfirmation=1`，否则报 `missing_project_settings`。
+3. **绑域名会"报错但其实成功"**：`POST /v10/projects/{id}/domains` 第二次调用返回 409 `domain_already_in_use`，先 `GET .../domains` 确认，别重复加。
+4. **不需要在 Cloudflare 单独加 `maze` 记录**：zone 已有 `*.hoper.eu.org` 通配 A 指向 Vercel IP，Vercel 侧一绑域名即可通过验证（与 `lx-pro.hoper.eu.org` 同一套路）。要更"直连"也可以改成 `maze → cname.vercel-dns.com` 灰云，但橙云经 CF 更稳且已实测 200。

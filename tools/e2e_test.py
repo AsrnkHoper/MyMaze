@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""用 raw CDP 驱动 headless chromium，把 MyMaze 全流程点一遍（只用 websockets 库）。"""
-import asyncio, json, subprocess, sys, time, urllib.request
+"""用 raw CDP 驱动 headless chromium，把 MyMaze 全流程点一遍（只用 websockets 库）。
+
+用法：
+    # 本地
+    python3 tools/e2e_test.py
+    # 线上（部署后验收）
+    MAZE_URL=https://maze.hoper.eu.org/index.html python3 tools/e2e_test.py
+"""
+import asyncio, json, os, subprocess, sys, time, urllib.request
 
 CHROME = "/home/hoper/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome"
 PORT = 9333
-URL = "http://127.0.0.1:18080/index.html"
+URL = os.environ.get("MAZE_URL", "http://127.0.0.1:18080/index.html")
 errors = []
 
 
