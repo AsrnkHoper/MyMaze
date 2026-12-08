@@ -21,7 +21,7 @@
 
 | 方式 | 操作 | 说明 |
 |---|---|---|
-| 直接打开 | 双击 `index.html` | 最省事；部分浏览器对 `file://` 的 localStorage 有限制，存档可能不生效 |
+| 直接打开 | 双击 `index.html` | 最省事（已在 chromium 实测：正文、推进、存档全部正常）。唯一注意：`file://` 下所有本地网页共用一个 origin，清浏览器数据会一起清掉 |
 | 本地服务 | `python3 -m http.server 18080` 后访问 `http://127.0.0.1:18080/` | **推荐**，存档正常 |
 | 静态托管 | 整个目录丢 GitHub Pages / Cloudflare Pages | 纯静态，无需任何构建 |
 
